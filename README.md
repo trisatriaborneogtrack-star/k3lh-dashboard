@@ -61,6 +61,7 @@ python tests/test_parse.py   # uji perhitungan
 | Tren bulanan | Σ Actual bulan itu ÷ Σ Plan bulan itu |
 | Total plan biaya | Σ PLAN RINCIAN BIAYA |
 | Total aktual biaya | Σ AKTUAL RINCIAN BIAYA |
+| Highlight biaya | Merah: aktual ≥ 150% plan. Kuning: aktual di atas plan (< 150%) atau ada aktual tanpa plan. Batas diatur di `OVER_BERAT` (`dashboard_template.html`) |
 
 Setiap kali data dimuat, hasil hitungan dicocokkan dengan nilai rumus di file Excel
 (kolom TOTAL TARGET, KETERCAPAIAN, baris TOTAL, total biaya). Jika ada selisih, muncul kotak peringatan

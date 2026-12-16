@@ -176,6 +176,7 @@
             <div>
                 <h3 class="font-bold text-slate-900 dark:text-white text-sm">Rincian Program & Status Ketercapaian (Summary)</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Ringkasan total plan, total actual, % ketercapaian tahunan, plan & aktual biaya, dan PIC</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1"><span class="font-semibold text-rose-600 dark:text-rose-400">Merah</span>: aktual biaya ≥150% plan • <span class="font-semibold text-amber-600 dark:text-amber-400">Kuning</span>: di atas plan atau tanpa plan</p>
             </div>
             <input type="text" id="searchSummaryInput" placeholder="Cari program atau PIC..."
                 class="bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3.5 py-2 rounded-xl text-xs w-full sm:w-64 focus:outline-none focus:border-teal-500 text-slate-900 dark:text-white"
@@ -262,6 +263,21 @@
             : (status === 'SEBAGIAN' ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                                      : 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30');
 
+        // ---------- Highlight overbudget (aktual biaya vs plan biaya) ----------
+        const OVER_BERAT = 1.5;   // aktual >= 150% plan = merah; di atas plan tapi < 150% = kuning
+        const costLevel = i => i.biayaAct <= i.biaya ? '' : (i.biaya <= 0 ? 'NOPLAN' : (i.biayaAct / i.biaya >= OVER_BERAT ? 'BERAT' : 'RINGAN'));
+        const rowClass = i => costLevel(i) === 'BERAT'
+            ? 'bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/60'
+            : 'hover:bg-slate-50 dark:hover:bg-slate-900/60';
+        const costCell = (i, zero) => {
+            const lv = costLevel(i), val = i.biayaAct > 0 ? rupiah(i.biayaAct) : zero;
+            if (!lv) return `<td class="p-3 text-right font-medium text-slate-700 dark:text-slate-300">${val}</td>`;
+            const berat = lv === 'BERAT';
+            const label = lv === 'NOPLAN' ? 'Tanpa plan' : `${berat ? '⚠ ' : ''}${Math.round(i.biayaAct / i.biaya * 100)}% dari plan`;
+            return `<td class="p-3 text-right ${berat ? 'font-extrabold text-rose-600 dark:text-rose-400' : 'font-semibold text-amber-600 dark:text-amber-400'}" title="Selisih ${rupiah(i.biayaAct - i.biaya)} di atas plan">${val}
+                        <span class="block mt-0.5 text-[10px] font-semibold">${label}</span></td>`;
+        };
+
         // ---------- Header & KPI ----------
         document.getElementById('syncTime').textContent = DATA.syncedAt;
         const total = DATA.programs.length;
@@ -274,6 +290,8 @@
         document.getElementById('kpiBudget').textContent = rupiah(DATA.budget);
         document.getElementById('kpiBudgetAct').textContent = rupiah(DATA.budgetAct);
         document.getElementById('kpiBudgetPct').textContent = DATA.budget > 0 ? `${Math.round(DATA.budgetAct / DATA.budget * 100)}% dari plan biaya` : '-';
+        const nBerat = DATA.programs.filter(i => costLevel(i) === 'BERAT').length;
+        if (nBerat) document.getElementById('kpiBudgetPct').insertAdjacentHTML('beforeend', ` • <span class="font-bold text-rose-600 dark:text-rose-400">⚠ ${nBerat} program overbudget ≥${OVER_BERAT * 100}%</span>`);
         document.getElementById('donutSubtitle').textContent = `Persentase tingkat ketercapaian ${total} program K3LH`;
         document.getElementById('donutTerpenuhi').textContent = DATA.counts.TERPENUHI;
         document.getElementById('donutSebagian').textContent = DATA.counts.SEBAGIAN;
@@ -409,14 +427,14 @@
                 return;
             }
             body.innerHTML = list.map(item => `
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition">
+                <tr class="${rowClass(item)} transition">
                     <td class="p-3 text-center font-bold text-slate-500 dark:text-slate-400">${item.no}</td>
                     <td class="p-3 font-semibold text-slate-900 dark:text-white">${esc(item.prog)}</td>
                     <td class="p-3 text-center font-bold text-slate-900 dark:text-white">${num(item.totPlan)}</td>
                     <td class="p-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${num(item.totAct)}</td>
                     <td class="p-3 text-center"><span class="${badge(item.status)} px-2.5 py-1 rounded-full font-bold text-[11px]">${item.pct}%</span></td>
                     <td class="p-3 text-right font-medium text-slate-700 dark:text-slate-300">${item.biaya > 0 ? rupiah(item.biaya) : 'Rp 0'}</td>
-                    <td class="p-3 text-right font-medium text-slate-700 dark:text-slate-300">${item.biayaAct > 0 ? rupiah(item.biayaAct) : 'Rp 0'}</td>
+                    ${costCell(item, 'Rp 0')}
                     <td class="p-3 text-center text-slate-500 dark:text-slate-400">${esc(item.pic || '-')}</td>
                 </tr>`).join('');
 
@@ -449,7 +467,7 @@
                                  `<td class="p-2 text-center text-emerald-600 dark:text-emerald-400 font-medium">${num(a)}</td>`;
                     }
                     return `
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60 transition">
+                    <tr class="${rowClass(item)} transition">
                         <td class="p-3 text-center font-bold text-slate-500 dark:text-slate-400">${item.no}</td>
                         <td class="p-3 font-semibold text-slate-900 dark:text-white">${esc(item.prog)}</td>
                         ${cells}
@@ -457,7 +475,7 @@
                         <td class="p-3 text-center font-bold text-emerald-600 dark:text-emerald-400">${num(item.totAct)}</td>
                         <td class="p-3 text-center border-l border-slate-200 dark:border-slate-800"><span class="${badge(item.status)} px-2.5 py-1 rounded-full font-bold text-[11px]">${item.pct}%</span></td>
                         <td class="p-3 text-right font-medium text-slate-700 dark:text-slate-300">${item.biaya > 0 ? rupiah(item.biaya) : '-'}</td>
-                        <td class="p-3 text-right font-medium text-slate-700 dark:text-slate-300">${item.biayaAct > 0 ? rupiah(item.biayaAct) : '-'}</td>
+                        ${costCell(item, '-')}
                         <td class="p-3 text-center text-slate-500 dark:text-slate-400">${esc(item.pic || '-')}</td>
                     </tr>`;
                 }).join('');
