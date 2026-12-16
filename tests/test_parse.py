@@ -41,6 +41,8 @@ ROWS = [
     (26, "Training APAR", "0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0", 500000, "Leo", 0, "BELUM"),
 ]
 TOTAL_ROW = "15 3 13 7 18 29 17 25 14 8 18 8 17 11 15 10 17 7 15 2 13 0 18 0"
+# Kolom AKTUAL RINCIAN BIAYA (dibaca 16 Des 2026): {NO: rupiah}, selain ini 0
+AKTUAL = {8: 49776500, 17: 200000, 22: 400000, 23: 8200000, 24: 5000000, 25: 156901003}
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"]
 
 
@@ -51,7 +53,8 @@ def build_fixture() -> bytes:
     ws["A1"] = "PT. TRISATRIA PERSADA BORNEO"
     ws["A2"] = "PROGRAM KERJA, TUJUAN DAN SASARAN K3LH - PERIODE TAHUN 2026"
     head = {"A3": "NO", "B3": "PROGRAM KERJA K3LH", "C3": "QUARTER I", "I3": "QUARTER II", "O3": "QUARTER III",
-            "U3": "QUARTER IV", "AA3": "TOTAL TARGET", "AB3": "KETERCAPAIAN", "AC3": "RINCIAN BIAYA (Rp)", "AD3": "PIC"}
+            "U3": "QUARTER IV", "AA3": "TOTAL TARGET", "AB3": "KETERCAPAIAN", "AC3": "PLAN RINCIAN BIAYA (Rp)",
+            "AD3": "AKTUAL RINCIAN BIAYA (Rp)", "AE3": "PIC"}
     for k, v in head.items():
         ws[k] = v
     for m, name in enumerate(MONTHS):
@@ -62,11 +65,11 @@ def build_fixture() -> bytes:
         ws.cell(r, 1, no); ws.cell(r, 2, prog)
         for j, v in enumerate(vals.split()):
             ws.cell(r, 3 + j, int(v))
-        ws.cell(r, 27, xr); ws.cell(r, 28, xs); ws.cell(r, 29, biaya); ws.cell(r, 30, pic)
+        ws.cell(r, 27, xr); ws.cell(r, 28, xs); ws.cell(r, 29, biaya); ws.cell(r, 30, AKTUAL.get(no, 0)); ws.cell(r, 31, pic)
     ws.cell(31, 2, "TOTAL TARGET PER BULAN (PLAN / ACTUAL)")
     for j, v in enumerate(TOTAL_ROW.split()):
         ws.cell(31, 3 + j, int(v))
-    ws.cell(31, 27, 0.4583333333333333); ws.cell(31, 29, 98180000)
+    ws.cell(31, 27, 0.4583333333333333); ws.cell(31, 29, 98180000); ws.cell(31, 30, 220477503)
     ws.cell(32, 2, "PERSENTASE KETERCAPAIAN PER BULAN")
     buf = io.BytesIO(); wb.save(buf)
     return buf.getvalue()
@@ -80,6 +83,8 @@ def main():
     assert len(d["programs"]) == 26
     assert d["counts"] == {"TERPENUHI": 5, "SEBAGIAN": 15, "BELUM": 6}, d["counts"]
     assert d["budget"] == 98_180_000
+    assert d["budgetAct"] == 220_477_503
+    assert {p["no"]: p["biayaAct"] for p in d["programs"] if p["biayaAct"]} == AKTUAL
     assert d["mPlan"] == [15, 13, 18, 17, 14, 18, 17, 15, 17, 15, 13, 18]
     assert d["mAct"] == [3, 7, 29, 25, 8, 8, 11, 10, 7, 2, 0, 0]
     assert d["overallPct"] == 46
