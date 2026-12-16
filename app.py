@@ -163,7 +163,10 @@ def parse_workbook(content: bytes) -> dict:
     c_prog = head.index("PROGRAM KERJA K3LH")
     c_ratio = find_col("TOTAL TARGET")
     c_status = find_col("KETERCAPAIAN")
-    c_biaya = find_col("BIAYA")
+    # Dua kolom biaya: "PLAN RINCIAN BIAYA (Rp)" dan "AKTUAL RINCIAN BIAYA (Rp)"
+    biaya_cols = [i for i, t in enumerate(head) if "BIAYA" in t]
+    c_aktual = next((i for i in biaya_cols if "AKTUAL" in head[i] or "ACTUAL" in head[i]), None)
+    c_biaya = next((i for i in biaya_cols if i != c_aktual), None)
 
     # 2) Kolom Plan/Act tiap bulan dari sub-header "JAN Plan", "JAN Act", ...
     plan_cols, act_cols = [None] * 12, [None] * 12
@@ -203,6 +206,7 @@ def parse_workbook(content: bytes) -> dict:
             "pct": round(ratio * 100),
             "status": status_from_ratio(ratio),
             "biaya": _num(r[c_biaya]) if c_biaya is not None else 0.0,
+            "biayaAct": _num(r[c_aktual]) if c_aktual is not None else 0.0,
             "pic": PIC_NAME,
             # nilai hasil rumus Excel, untuk validasi silang
             "_xl_ratio": r[c_ratio] if c_ratio is not None else None,
@@ -218,6 +222,7 @@ def parse_workbook(content: bytes) -> dict:
     tot_plan, tot_act = sum(m_plan), sum(m_act)
     counts = {s: sum(1 for p in programs if p["status"] == s) for s in ("TERPENUHI", "SEBAGIAN", "BELUM")}
     budget = sum(p["biaya"] for p in programs)
+    budget_act = sum(p["biayaAct"] for p in programs)
     avg_ratio = sum(p["ratio"] for p in programs) / len(programs)
 
     # 4) Validasi silang terhadap angka hasil rumus di file Excel
@@ -239,7 +244,10 @@ def parse_workbook(content: bytes) -> dict:
             issues.append(f"Rata-rata ketercapaian {avg_ratio:.3f} vs Excel {xl_avg:.3f}")
         if c_biaya is not None and total_row[c_biaya] is not None and \
            abs(_num(total_row[c_biaya]) - budget) > 0.5:
-            issues.append(f"Total biaya {budget:,.0f} vs Excel {_num(total_row[c_biaya]):,.0f}")
+            issues.append(f"Total plan biaya {budget:,.0f} vs Excel {_num(total_row[c_biaya]):,.0f}")
+        if c_aktual is not None and total_row[c_aktual] is not None and \
+           abs(_num(total_row[c_aktual]) - budget_act) > 0.5:
+            issues.append(f"Total aktual biaya {budget_act:,.0f} vs Excel {_num(total_row[c_aktual]):,.0f}")
 
     for p in programs:
         p.pop("_xl_ratio"); p.pop("_xl_status")
@@ -255,6 +263,7 @@ def parse_workbook(content: bytes) -> dict:
         "overallPct": round(avg_ratio * 100),
         "counts": counts,
         "budget": budget,
+        "budgetAct": budget_act,
         "pics": [PIC_NAME],
         "validation": {"ok": not issues, "issues": issues, "n": len(programs)},
     }

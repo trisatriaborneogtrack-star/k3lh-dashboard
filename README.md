@@ -23,7 +23,7 @@ termasuk warna grafik. Pilihan disimpan di browser masing-masing pengguna, jadi 
 
 File harus di-share **"Siapa saja yang memiliki link" → Viewer**. Kalau tidak, Streamlit Cloud tidak bisa mengunduhnya.
 Isi file boleh diubah kapan saja; struktur kolom (NO, PROGRAM KERJA K3LH, JAN Plan/Act … DES Plan/Act,
-TOTAL TARGET, KETERCAPAIAN, RINCIAN BIAYA, PIC) jangan diubah namanya.
+TOTAL TARGET, KETERCAPAIAN, PLAN RINCIAN BIAYA, AKTUAL RINCIAN BIAYA, PIC) jangan diubah namanya.
 
 Kalau file diganti dengan file lain, ubah `FILE_ID` di baris atas `app.py`.
 
@@ -59,7 +59,8 @@ python tests/test_parse.py   # uji perhitungan
 | Status | ≥ 100% TERPENUHI, > 0% SEBAGIAN, 0% BELUM — sama dengan kolom KETERCAPAIAN |
 | Rata-rata ketercapaian | Rata-rata ketercapaian semua program — sama dengan sel TOTAL TARGET di baris TOTAL |
 | Tren bulanan | Σ Actual bulan itu ÷ Σ Plan bulan itu |
-| Total anggaran | Σ RINCIAN BIAYA |
+| Total plan biaya | Σ PLAN RINCIAN BIAYA |
+| Total aktual biaya | Σ AKTUAL RINCIAN BIAYA |
 
 Setiap kali data dimuat, hasil hitungan dicocokkan dengan nilai rumus di file Excel
 (kolom TOTAL TARGET, KETERCAPAIAN, baris TOTAL, total biaya). Jika ada selisih, muncul kotak peringatan
